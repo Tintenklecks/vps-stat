@@ -1,0 +1,4 @@
+203.0.113.5 - - [27/Jul/2026:12:00:00 +0000] "GET /produkte?utm_source=newsletter HTTP/1.1" 200 1234 "https://example.org/artikel" "Mozilla/5.0"
+198.51.100.4 - - [27/Jul/2026:12:01:00 +0000] "GET / HTTP/1.1" 200 987 "-" "Mozilla/5.0"
+203.0.113.5 - - [27/Jul/2026:12:03:00 +0000] "GET /nicht-vorhanden HTTP/1.1" 404 153 "https://google.com/" "Mozilla/5.0"
+66.249.66.1 - - [27/Jul/2026:12:05:00 +0000] "GET /produkte HTTP/1.1" 200 700 "-" "Googlebot/2.1"

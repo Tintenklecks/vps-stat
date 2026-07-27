@@ -1,0 +1,30 @@
+services:
+  dashboard:
+    build: .
+    command: ["python3", "/app/dashboard.py", "--database", "/data/analytics.sqlite3", "--host", "0.0.0.0", "--port", "7040"]
+    ports:
+      - "127.0.0.1:7020:7040"
+    volumes:
+      - analytics-data:/data
+    restart: unless-stopped
+
+  collector:
+    user: "0:0"
+    build: .
+    command:
+      - /bin/sh
+      - -c
+      - |
+        while true; do
+          python3 /app/collector.py --log /var/log/nginx/access.log --database /data/analytics.sqlite3 --salt-file /data/visitor-salt
+          sleep "$${COLLECT_INTERVAL_SECONDS:-900}"
+        done
+    environment:
+      COLLECT_INTERVAL_SECONDS: "1800"
+    volumes:
+      - analytics-data:/data
+      - /var/log/nginx:/var/log/nginx:ro
+    restart: unless-stopped
+
+volumes:
+  analytics-data:
