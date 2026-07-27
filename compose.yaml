@@ -16,7 +16,7 @@ services:
       - -c
       - |
         while true; do
-          python3 /app/collector.py --log /var/log/nginx/access.log --database /data/analytics.sqlite3 --salt-file /data/visitor-salt
+          python3 /app/collector.py --log /var/log/nginx/access.log --database /data/analytics.sqlite3 --salt-file /data/visitor-salt --geoip-database /geoip/GeoLite2-Country.mmdb
           sleep "$${COLLECT_INTERVAL_SECONDS:-900}"
         done
     environment:
@@ -24,6 +24,7 @@ services:
     volumes:
       - analytics-data:/data
       - /var/log/nginx:/var/log/nginx:ro
+      - /etc/stat/geoip/GeoLite2-Country.mmdb:/geoip/GeoLite2-Country.mmdb:ro
     restart: unless-stopped
 
 volumes:

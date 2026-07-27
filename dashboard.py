@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import os
 import json
 import sqlite3
 from datetime import datetime, timedelta, timezone

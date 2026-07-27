@@ -1,0 +1,6 @@
+--2026-07-27 20:00:41--  https://download.maxmind.com/app/geoip_download_by_token?date=20260724
+Resolving download.maxmind.com (download.maxmind.com)... 162.159.134.22, 162.159.135.22, 2606:4700:7::a29f:8716, ...
+Connecting to download.maxmind.com (download.maxmind.com)|162.159.134.22|:443... connected.
+HTTP request sent, awaiting response... 400 Bad Request
+2026-07-27 20:00:41 ERROR 400: Bad Request.
+

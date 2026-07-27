@@ -16,11 +16,12 @@ LOG_RE = re.compile(
     r'^(?P<ip>\S+) \S+ \S+ \[(?P<time>[^]]+)] "(?P<method>\S+) (?P<target>\S+) \S+" '
     r'(?P<status>\d{3}) (?P<bytes>\S+) "(?P<referer>[^"]*)" "(?P<agent>[^"]*)"'
 )
+HOST_LOG_RE = re.compile(r"^(?P<host>\S+) " + LOG_RE.pattern[1:])
 BOT_RE = re.compile(r"bot|crawler|spider|slurp|bingpreview|facebookexternalhit", re.I)
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS requests (
   id INTEGER PRIMARY KEY, happened_at TEXT NOT NULL, day TEXT NOT NULL, hour TEXT NOT NULL,
-  visitor_hash TEXT NOT NULL, country TEXT NOT NULL, method TEXT NOT NULL, path TEXT NOT NULL,
+  visitor_hash TEXT NOT NULL, host TEXT NOT NULL DEFAULT ', country TEXT NOT NULL, method TEXT NOT NULL, path TEXT NOT NULL,
   query TEXT NOT NULL, status INTEGER NOT NULL, response_bytes INTEGER NOT NULL,
   referer TEXT NOT NULL, referer_host TEXT NOT NULL, user_agent TEXT NOT NULL, is_bot INTEGER NOT NULL
 );
@@ -61,6 +62,10 @@ def anonymised_visitor(ip: str, salt: str) -> str:
 
 def setup(connection: sqlite3.Connection) -> None:
     connection.executescript(SCHEMA)
+    try:
+        connection.execute("ALTER TABLE requests ADD COLUMN host TEXT NOT NULL DEFAULT '")
+    except sqlite3.OperationalError:
+        pass
 
 def current_state(connection: sqlite3.Connection, path: Path) -> int:
     row = connection.execute("SELECT offset, inode FROM import_state WHERE log_path=?", (str(path),)).fetchone()
@@ -68,10 +73,11 @@ def current_state(connection: sqlite3.Connection, path: Path) -> int:
     return row[0] if row and row[1] == stat.st_ino and stat.st_size >= row[0] else 0
 
 def parse(line: str):
-    match = LOG_RE.match(line)
+    match = HOST_LOG_RE.match(line) or LOG_RE.match(line)
     if not match:
         return None
     data = match.groupdict()
+    data.setdefault("host", "")
     try:
         happened_at = datetime.strptime(data["time"], "%d/%b/%Y:%H:%M:%S %z").astimezone(timezone.utc)
         target = urlsplit(data["target"])
@@ -94,8 +100,8 @@ def import_log(connection: sqlite3.Connection, log: Path, salt: str, geo: GeoLoc
                 continue
             data, at, path, query, referer, referer_host = parsed
             connection.execute(
-                "INSERT INTO requests (happened_at,day,hour,visitor_hash,country,method,path,query,status,response_bytes,referer,referer_host,user_agent,is_bot) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (at.isoformat(), at.date().isoformat(), at.strftime("%Y-%m-%d %H:00"), anonymised_visitor(data["ip"], salt), geo.country(data["ip"]), data["method"], path, query, int(data["status"]), 0 if data["bytes"] == "-" else int(data["bytes"]), referer, referer_host, data["agent"], int(bool(BOT_RE.search(data["agent"]))))
+                "INSERT INTO requests (happened_at,day,hour,visitor_hash,host,country,method,path,query,status,response_bytes,referer,referer_host,user_agent,is_bot) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (at.isoformat(), at.date().isoformat(), at.strftime("%Y-%m-%d %H:00"), anonymised_visitor(data["ip"], salt), data["host"].lower(), geo.country(data["ip"]), data["method"], path, query, int(data["status"]), 0 if data["bytes"] == "-" else int(data["bytes"]), referer, referer_host, data["agent"], int(bool(BOT_RE.search(data["agent"]))))
             )
             added += 1
         final_offset = handle.tell()
